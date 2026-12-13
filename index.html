@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Intervalový timer</title>
+<meta name="claude:search" content="Intervalový časovač na cvičenie s výdržou: nastavíš počet opakovaní, dĺžku výdrže a odpočinku v sekundách alebo odpočinok až na ťuknutie, voliteľne prípravu pred štartom a série, v ktorých sa počet opakovaní znižuje alebo zvyšuje. Veľký kruhový odpočet mení farbu celej plochy podľa fázy, pípa v posledných sekundách, hlási fázy hlasom a ukladá vlastné predvoľby. Podobá sa na tabata, HIIT alebo izometrický timer.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -12,12 +13,15 @@
 <meta name="apple-mobile-web-app-title" content="Timer">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#f2410f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,600;112,800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5b5b5b,#a3a3a3);--line:light-dark(#dcdcdc,#333);--field:light-dark(#f3f3f3,#1b1b1b);--hold:#f2410f;--rest:#1f5fff;--prep:#ffd23f;--set:#0c2f8a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--rest);outline-offset:2px}
 h2{font-size:24px;line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
@@ -44,6 +48,9 @@ h2{font-size:24px;line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
 #ring circle{fill:none;stroke:currentColor;stroke-width:9}
 #trk{opacity:.2}
 #arc{stroke-linecap:round;transition:stroke-dashoffset .12s linear}
+#ring.man{cursor:pointer}
+#ring.man #arc{animation:pu 1.6s ease-in-out infinite}
+@keyframes pu{50%{opacity:.3}}
 #mid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center}
 #ph{font-size:clamp(18px,7cqw,28px);font-weight:600;line-height:1.1}
 #num{font-size:32cqw;line-height:1;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -74,22 +81,24 @@ h2{font-size:24px;line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
 #setup{padding:28px max(5vw,16px) max(44px,calc(env(safe-area-inset-bottom,0px) + 24px));display:grid;gap:20px;align-content:start;width:100%;max-width:640px;margin-inline:auto}
 #fs{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #fs:disabled{opacity:.45}
-.f{background:var(--field);border-radius:14px;padding:10px 10px 10px;display:grid;gap:6px}
-.f[hidden]{display:none}
-.f label{font-size:14px;color:var(--mute);line-height:1.2}
-.stp{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
+.f{background:var(--field);border-radius:14px;padding:10px;display:grid;gap:6px;align-content:start}
+.f[hidden],.note[hidden]{display:none}
+.f>label:first-child{font-size:14px;color:var(--mute);line-height:1.2}
+.stp{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;transition:opacity .2s}
+.f.man .stp{opacity:.3;pointer-events:none}
 .stp button{height:44px;border:0;border-radius:10px;background:var(--bg);font-size:22px;font-weight:600;line-height:1}
 .stp input{width:100%;height:44px;border:0;border-radius:8px;background:transparent;text-align:center;font-size:24px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
 .stp input::-webkit-outer-spin-button,.stp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sw{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}
 #sum{margin:0;font-size:17px}
 #sum b{font-size:40px;line-height:1;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;color:var(--hold);margin-right:6px}
 .tg{display:flex;flex-wrap:wrap;gap:8px}
 .tg label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--field);cursor:pointer}
 .tg label[hidden]{display:none}
-.tg input{appearance:none;-webkit-appearance:none;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
-.tg input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
-.tg input:checked{background:var(--hold)}
-.tg input:checked::after{left:19px}
+.tg input,.sw input{appearance:none;-webkit-appearance:none;flex:none;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.tg input::after,.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.tg input:checked,.sw input:checked{background:var(--hold)}
+.tg input:checked::after,.sw input:checked::after{left:19px}
 #test{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:none;font-weight:600}
 #pre{display:flex;flex-wrap:wrap;gap:8px}
 .ch{display:flex;border-radius:12px;background:var(--field);overflow:hidden}
@@ -110,12 +119,13 @@ h2{font-size:24px;line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
 <legend class="note" style="padding:0;margin-bottom:6px;grid-column:1/-1">Počas cvičenia je nastavenie zamknuté – zmeníš ho po resete.</legend>
 <div class="f"><label for="reps">Opakovania</label><div class="stp"><button type="button" data-d="-1" aria-label="Menej opakovaní">−</button><input id="reps" type="number" inputmode="numeric" min="1" max="99"><button type="button" data-d="1" aria-label="Viac opakovaní">+</button></div></div>
 <div class="f"><label for="hold">Výdrž (s)</label><div class="stp"><button type="button" data-d="-5" aria-label="Výdrž −5 s">−</button><input id="hold" type="number" inputmode="numeric" min="1" max="3600"><button type="button" data-d="5" aria-label="Výdrž +5 s">+</button></div></div>
-<div class="f"><label for="rest">Odpočinok medzi opakovaniami (s)</label><div class="stp"><button type="button" data-d="-5" aria-label="Odpočinok −5 s">−</button><input id="rest" type="number" inputmode="numeric" min="0" max="3600"><button type="button" data-d="5" aria-label="Odpočinok +5 s">+</button></div></div>
+<div class="f" id="fR"><label for="rest">Odpočinok medzi opakovaniami (s)</label><div class="stp"><button type="button" data-d="-5" aria-label="Odpočinok −5 s">−</button><input id="rest" type="number" inputmode="numeric" min="0" max="3600"><button type="button" data-d="5" aria-label="Odpočinok +5 s">+</button></div><label class="sw"><input id="restTap" type="checkbox"> Až na klik</label></div>
 <div class="f"><label for="prep">Príprava pred štartom (s)</label><div class="stp"><button type="button" data-d="-1" aria-label="Príprava −1 s">−</button><input id="prep" type="number" inputmode="numeric" min="0" max="60"><button type="button" data-d="1" aria-label="Príprava +1 s">+</button></div></div>
 <div class="f"><label for="sets">Série</label><div class="stp"><button type="button" data-d="-1" aria-label="Menej sérií">−</button><input id="sets" type="number" inputmode="numeric" min="1" max="20"><button type="button" data-d="1" aria-label="Viac sérií">+</button></div></div>
-<div class="f" id="fSR"><label for="setRest">Pauza medzi sériami (s)</label><div class="stp"><button type="button" data-d="-15" aria-label="Pauza −15 s">−</button><input id="setRest" type="number" inputmode="numeric" min="0" max="3600"><button type="button" data-d="15" aria-label="Pauza +15 s">+</button></div></div>
-<div class="f" id="fDR"><label for="drop">Zníženie opakovaní / sériu</label><div class="stp"><button type="button" data-d="-1" aria-label="Znižovať o menej">−</button><input id="drop" type="number" inputmode="numeric" min="0" max="50"><button type="button" data-d="1" aria-label="Znižovať o viac">+</button></div></div>
-<p class="note" id="nDR" style="grid-column:1/-1">Každá ďalšia séria má o toľko opakovaní menej, najmenej však 1. Pri 0 sú všetky série rovnaké.</p>
+<div class="f" id="fSR"><label for="setRest">Pauza medzi sériami (s)</label><div class="stp"><button type="button" data-d="-15" aria-label="Pauza −15 s">−</button><input id="setRest" type="number" inputmode="numeric" min="0" max="3600"><button type="button" data-d="15" aria-label="Pauza +15 s">+</button></div><label class="sw"><input id="setTap" type="checkbox"> Až na klik</label></div>
+<div class="f" id="fDR"><label for="chg">Zmena opakovaní / sériu</label><div class="stp"><button type="button" data-d="-1" aria-label="Menej opakovaní v ďalšej sérii">−</button><input id="chg" type="number" min="-50" max="50"><button type="button" data-d="1" aria-label="Viac opakovaní v ďalšej sérii">+</button></div></div>
+<p class="note" id="nDR" style="grid-column:1/-1">Zmena opakovaní: záporné číslo = každá ďalšia séria má menej opakovaní (najmenej 1), kladné = viac (najviac 99), 0 = série rovnaké.</p>
+<p class="note" style="grid-column:1/-1">Pauza „až na klik“ čaká, kým ťukneš na Pokračovať alebo na kruh. Potom odpočíta prípravu (ak ju máš nastavenú) a spustí ďalšiu výdrž.</p>
 </fieldset>
 <p id="sum"><b id="tot">0:00</b>celkový čas · <span id="cnt">8 výdrží</span></p>
 <div class="tg">
@@ -125,7 +135,7 @@ h2{font-size:24px;line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
 <label id="lloud"><input id="loud" type="checkbox"> Znieť aj v tichom režime</label>
 <button id="test" type="button">Test zvuku</button>
 </div>
-<p class="note">Pípa 3, 2, 1 pred koncom každej fázy. „Znieť aj v tichom režime“ obíde tlačidlo ticha na iPhone, ale zastaví hudbu, ktorá práve hrá. Obrazovka ostáva počas cvičenia zapnutá; ak ju zamkneš, zvuky stíchnu a odpočet sa po odomknutí dorovná. Funguje aj offline.</p>
+<p class="note">Pípa 3, 2, 1 pred koncom každej fázy. „Znieť aj v tichom režime“ obíde tlačidlo ticha na iPhone, ale zastaví hudbu, ktorá práve hrá. Obrazovka ostáva počas cvičenia zapnutá; ak ju zamkneš, zvuky stíchnu a odpočet sa po odomknutí dorovná.</p>
 
 <h2>Predvoľby</h2>
 <div id="pre"></div>
@@ -138,43 +148,52 @@ h2{font-size:24px;line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
 <script>
 {
 const $=s=>document.querySelector(s);
-const st=$('#stage'),num=$('#num'),phL=$('#ph'),rep=$('#rep'),nxt=$('#nxt'),segs=$('#segs'),arc=$('#arc'),left=$('#left'),go=$('#go'),rs=$('#rs'),sk=$('#sk'),fs=$('#fs');
+const st=$('#stage'),ring=$('#ring'),num=$('#num'),phL=$('#ph'),rep=$('#rep'),nxt=$('#nxt'),segs=$('#segs'),arc=$('#arc'),left=$('#left'),go=$('#go'),rs=$('#rs'),sk=$('#sk'),fs=$('#fs');
 const C=2*Math.PI*90;arc.style.strokeDasharray=C;
-const KEYS=['reps','hold','rest','prep','sets','setRest','drop'];
-const LIM={reps:[1,99],hold:[1,3600],rest:[0,3600],prep:[0,60],sets:[1,20],setRest:[0,3600],drop:[0,50]};
-const D={reps:8,hold:30,rest:15,prep:5,sets:1,setRest:60,drop:0,sound:true,voice:true,vib:true,loud:false};
-const EX=[{n:'Plank',reps:5,hold:45,rest:30,prep:5,sets:1,setRest:60,drop:0},{n:'Podrep pri stene',reps:4,hold:60,rest:45,prep:10,sets:1,setRest:60,drop:0},{n:'Vis na hrazde',reps:6,hold:20,rest:40,prep:5,sets:3,setRest:120,drop:1}];
+const KEYS=['reps','hold','rest','prep','sets','setRest','chg'];
+const BK=['restTap','setTap'];
+const LIM={reps:[1,99],hold:[1,3600],rest:[0,3600],prep:[0,60],sets:[1,20],setRest:[0,3600],chg:[-50,50]};
+const D={reps:8,hold:30,rest:15,prep:5,sets:1,setRest:60,chg:0,restTap:false,setTap:false,sound:true,voice:true,vib:true,loud:false};
+const EX=[{n:'Plank',reps:5,hold:45,rest:30,prep:5,sets:1,setRest:60,chg:0},{n:'Podrep pri stene',reps:4,hold:60,rest:45,prep:10,sets:1,setRest:60,chg:0},{n:'Vis na hrazde',reps:6,hold:20,rest:40,prep:5,sets:3,setRest:120,chg:-1}];
 const NAMES={idle:'Pripravené',prep:'Priprav sa',hold:'Výdrž',rest:'Odpočinok',set:'Pauza medzi sériami',done:'Hotovo'};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
 const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const lbl=d=>d>=60?fmtT(d)+' min':d+' s';
+const lbl=d=>d===Infinity?'na klik':d>=60?fmtT(d)+' min':d+' s';
 const pl=n=>n+' '+(n===1?'výdrž':n<5?'výdrže':'výdrží');
 const ser=n=>n+' '+(n===1?'séria':n<5?'série':'sérií');
 const plr=n=>n+' '+(n===1?'opakovanie':n<5?'opakovania':'opakovaní');
 const clamp=(k,v)=>{v=Math.round(Number(v));if(!isFinite(v))v=D[k];return Math.min(LIM[k][1],Math.max(LIM[k][0],v))};
+const chgOf=p=>p.chg??(p.drop?-p.drop:0); /* staršie uloženia mali len "drop" (zníženie) */
 
-let cfg={...D,...(load('ivt.cfg',{})||{})};
-KEYS.forEach(k=>cfg[k]=clamp(k,cfg[k]));
+const sv=load('ivt.cfg',{})||{};
+let cfg={...D,...sv};cfg.chg=chgOf(sv);delete cfg.drop;
+KEYS.forEach(k=>cfg[k]=clamp(k,cfg[k]));BK.forEach(k=>cfg[k]=!!cfg[k]);
 let pre=load('ivt.pre',EX);if(!Array.isArray(pre))pre=EX.slice();
-let seq=[],i=-1,t0=0,pausedAt=0,run=false,timer=null,lastSec=null,segKey='',lastDel=null;
+let seq=[],i=-1,t0=0,pausedAt=0,run=false,timer=null,lastSec=null,segKey='',lastDel=null,startAt=0,pauseAcc=0,doneDur=0;
 
-const repsOf=a=>Math.max(1,cfg.reps-(a-1)*cfg.drop);
+const repsOf=a=>Math.min(99,Math.max(1,cfg.reps+(a-1)*cfg.chg));
 const plan=()=>Array.from({length:cfg.sets},(_,k)=>repsOf(k+1));
 const holds=()=>plan().reduce((t,n)=>t+n,0);
 const planTxt=()=>plan().join(' → ');
 function build(){const s=[];if(cfg.prep>0)s.push({p:'prep',d:cfg.prep});
- for(let a=1;a<=cfg.sets;a++){const n=repsOf(a);for(let r=1;r<=n;r++){s.push({p:'hold',d:cfg.hold,r,a,n});if(r<n&&cfg.rest>0)s.push({p:'rest',d:cfg.rest,r,a,n})}
-  if(a<cfg.sets&&cfg.setRest>0)s.push({p:'set',d:cfg.setRest,a})}return s}
-const total=s=>s.reduce((t,p)=>t+p.d,0);
+ for(let a=1;a<=cfg.sets;a++){const n=repsOf(a);
+  for(let r=1;r<=n;r++){s.push({p:'hold',d:cfg.hold,r,a,n});
+   if(r<n){if(cfg.restTap){s.push({p:'rest',d:Infinity,man:1,r,a,n});if(cfg.prep>0)s.push({p:'prep',d:cfg.prep,r:r+1,a})}
+    else if(cfg.rest>0)s.push({p:'rest',d:cfg.rest,r,a,n})}}
+  if(a<cfg.sets){if(cfg.setTap){s.push({p:'set',d:Infinity,man:1,a});if(cfg.prep>0)s.push({p:'prep',d:cfg.prep,a:a+1})}
+   else if(cfg.setRest>0)s.push({p:'set',d:cfg.setRest,a})}}
+ return s}
+const fin=s=>s.reduce((t,p)=>t+(p.man?0:p.d),0);
+const hasMan=s=>s.some(p=>p.man);
 
 /* zvuk, hlas, vibrácia */
 let ac=null,voice=null,wl=null;
 function sess(){try{if(navigator.audioSession)navigator.audioSession.type=cfg.loud?'playback':'auto'}catch(e){}}
 function audio(){sess();try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
-function beep(f,d,n,gap){if(!cfg.sound||!ac)return;n=n||1;gap=gap||.2;try{const t0a=ac.currentTime+.01;for(let k=0;k<n;k++){const o=ac.createOscillator(),g=ac.createGain(),t=t0a+k*gap;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.03)}}catch(e){}}
+function beep(f,d,n,gap){if(!cfg.sound||!ac)return;n=n||1;gap=gap||.2;try{const ta=ac.currentTime+.01;for(let k=0;k<n;k++){const o=ac.createOscillator(),g=ac.createGain(),t=ta+k*gap;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.03)}}catch(e){}}
 function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^sk/i.test(x.lang))||v.find(x=>/^cs/i.test(x.lang))||null}catch(e){}}
 function say(t){if(!cfg.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=voice?voice.lang:'sk-SK';if(voice)u.voice=voice;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
 function vib(p){if(!cfg.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
@@ -182,96 +201,112 @@ async function lock(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wa
 function release(){try{wl&&wl.release()}catch(e){}wl=null}
 
 function cue(ph){
+ const tap=ph.man?' Pokračuj ťuknutím.':'';
  if(ph.p==='hold'){beep(1320,.35);vib(300);
   const last=ph.r===ph.n&&ph.a===cfg.sets;
   say((cfg.sets>1&&ph.r===1?'Séria '+ph.a+', '+plr(ph.n)+'. ':'')+(last?'Posledné opakovanie. ':'Opakovanie '+ph.r+'. ')+'Drž!')}
- else if(ph.p==='rest'){beep(660,.35);vib([100,80,100]);say('Odpočinok')}
- else if(ph.p==='set'){beep(660,.3,2,.22);vib([100,80,100]);say('Pauza. Ďalej séria '+(ph.a+1)+', '+plr(repsOf(ph.a+1)))}
+ else if(ph.p==='rest'){beep(660,.35);vib([100,80,100]);say('Odpočinok.'+tap)}
+ else if(ph.p==='set'){beep(660,.3,2,.22);vib([100,80,100]);say('Pauza. Ďalej séria '+(ph.a+1)+', '+plr(repsOf(ph.a+1))+'.'+tap)}
  else if(ph.p==='prep'){beep(990,.15);say('Priprav sa')}
 }
 
 function update(){
  const ph=i>=0&&i<seq.length?seq[i]:null,done=seq.length>0&&i>=seq.length;
- const p=ph?ph.p:done?'done':'idle';
+ const p=ph?ph.p:done?'done':'idle',man=!!(ph&&ph.man);
  if(st.dataset.p!==p)st.dataset.p=p;
  if(phL.textContent!==NAMES[p])phL.textContent=NAMES[p];
+ ring.classList.toggle('man',man&&run);
  const now=run?performance.now():pausedAt;
- const rem=ph?Math.max(0,ph.d-(now-t0)/1000):0;
- const t=ph?fmt(rem):done?fmtT(total(seq)):fmt(cfg.hold);
+ const el=ph?(now-t0)/1000:0;
+ const rem=ph&&!man?Math.max(0,ph.d-el):0;
+ const t=man?fmtT(el):ph?fmt(rem):done?fmtT(doneDur):fmt(cfg.hold);
  if(num.textContent!==t){num.textContent=t;num.style.fontSize=(t.length>4?19:t.length>3?24:32)+'cqw'}
- arc.style.strokeDashoffset=ph?C*(1-rem/ph.d):0;
+ arc.style.strokeDashoffset=ph&&!man?C*(1-rem/ph.d):0;
  let x=1,a=1,dn=0,cur=0;
  if(ph){a=ph.a||1;
   if(ph.p==='hold'){x=ph.r;dn=ph.r-1;cur=ph.r}
   else if(ph.p==='rest'){x=ph.r+1;dn=ph.r}
-  else if(ph.p==='set'){a=ph.a+1}}
+  else if(ph.p==='set'){a=ph.a+1}
+  else if(ph.p==='prep'&&ph.r){x=ph.r;dn=ph.r-1}}
  if(done)a=cfg.sets;
  const N=repsOf(a);
  if(done){x=N;dn=N}
  rep.textContent=(cfg.sets>1?'Séria '+a+'/'+cfg.sets+' · ':'')+'Opakovanie '+x+'/'+N;
  const sk2=N+'|'+dn+'|'+cur;
  if(sk2!==segKey){segKey=sk2;segs.innerHTML=Array.from({length:N},(_,k)=>'<i class="'+(k<dn?'d':k+1===cur?'c':'')+'"></i>').join('')}
- let L=0,nt='';
- if(ph){L=rem;for(let k=i+1;k<seq.length;k++)L+=seq[k].d;const n=seq[i+1];nt=n?'Ďalej: '+NAMES[n.p].toLowerCase()+' '+lbl(n.d):'Ďalej: koniec'}
- else if(done){nt='Výborne. '+pl(holds())+' za '+fmtT(total(seq))}
- else{L=total(build());nt=(cfg.sets>1?ser(cfg.sets)+': '+planTxt()+' opak.':plr(N))+' · '+lbl(cfg.hold)+' výdrž · '+lbl(cfg.rest)+' odpočinok'}
- left.textContent=done?'Hotovo':'Zostáva '+fmtT(L);
+ let L=0,m=false,nt='';
+ if(ph){L=rem;m=man;for(let k=i+1;k<seq.length;k++){if(seq[k].man)m=true;else L+=seq[k].d}
+  const n=seq[i+1];
+  nt=man?'Ťukni na Pokračovať alebo na kruh'+(n?' · ďalej '+NAMES[n.p].toLowerCase():''):n?'Ďalej: '+NAMES[n.p].toLowerCase()+' '+lbl(n.d):'Ďalej: koniec'}
+ else if(done){nt='Výborne. '+pl(holds())+' za '+fmtT(doneDur)}
+ else{const s=build();L=fin(s);m=hasMan(s);nt=(cfg.sets>1?ser(cfg.sets)+': '+planTxt()+' opak.':plr(N))+' · '+lbl(cfg.hold)+' výdrž · '+(cfg.restTap?'odpočinok na klik':lbl(cfg.rest)+' odpočinok')}
+ left.textContent=done?'Hotovo':'Zostáva '+fmtT(L)+(m?' + pauzy':'');
  nxt.textContent=nt;
- go.textContent=run?'Pauza':ph?'Pokračovať':done?'Znova':'Štart';
+ go.textContent=run?(man?'Pokračovať':'Pauza'):ph?'Pokračovať':done?'Znova':'Štart';
  sk.disabled=!run;rs.disabled=!ph&&!done;fs.disabled=!!ph;
 }
 
 function tick(){
  if(!run)return;
  const now=performance.now();let adv=0;
- while(i<seq.length&&(now-t0)/1000>=seq[i].d){t0+=seq[i].d*1000;i++;adv++}
+ while(i<seq.length&&!seq[i].man&&(now-t0)/1000>=seq[i].d){t0+=seq[i].d*1000;i++;adv++}
  if(i>=seq.length){finish();return}
  if(adv){lastSec=null;cue(seq[i])}
- const sec=Math.ceil(seq[i].d-(now-t0)/1000);
- if(sec!==lastSec){if(lastSec!==null&&sec>=1&&sec<=3){beep(880,.1);vib(60)}lastSec=sec}
+ if(!seq[i].man){const sec=Math.ceil(seq[i].d-(now-t0)/1000);
+  if(sec!==lastSec){if(lastSec!==null&&sec>=1&&sec<=3){beep(880,.1);vib(60)}lastSec=sec}}
  update();
 }
-function finish(){run=false;clearInterval(timer);i=seq.length;pausedAt=performance.now();beep(1046,.22,3,.26);vib([200,100,200,100,400]);say('Hotovo. Výborne!');release();update()}
+function finish(){const now=performance.now();run=false;clearInterval(timer);i=seq.length;pausedAt=now;doneDur=(now-startAt-pauseAcc)/1000;beep(1046,.22,3,.26);vib([200,100,200,100,400]);say('Hotovo. Výborne!');release();update()}
+function next(){if(!run)return;i++;t0=performance.now();lastSec=null;if(i>=seq.length){finish();return}cue(seq[i]);update()}
 function toggle(){
  audio();
+ if(run&&seq[i]&&seq[i].man){next();return}
  if(run){run=false;pausedAt=performance.now();clearInterval(timer);try{speechSynthesis.cancel()}catch(e){}update();return}
- if(i<0||i>=seq.length){seq=build();i=0;t0=performance.now();lastSec=null;cue(seq[0])}
- else t0+=performance.now()-pausedAt;
+ const now=performance.now();
+ if(i<0||i>=seq.length){seq=build();i=0;t0=now;startAt=now;pauseAcc=0;lastSec=null;cue(seq[0])}
+ else{t0+=now-pausedAt;pauseAcc+=now-pausedAt}
  run=true;lock();clearInterval(timer);timer=setInterval(tick,100);tick();
 }
 function reset(){run=false;clearInterval(timer);seq=[];i=-1;lastSec=null;try{speechSynthesis.cancel()}catch(e){}release();update()}
-function skip(){if(!run)return;t0=performance.now()-seq[i].d*1000;tick()}
 
 function clearDone(){if(seq.length&&i>=seq.length){seq=[];i=-1}}
-function syncInputs(){KEYS.forEach(k=>{$('#'+k).value=cfg[k]})}
-function sum(){$('#tot').textContent=fmtT(total(build()));$('#cnt').textContent=pl(holds())+(cfg.sets>1?' · opakovania '+planTxt():'');['#fSR','#fDR','#nDR'].forEach(s=>{$(s).hidden=cfg.sets<2})}
-function setK(k,v){cfg[k]=clamp(k,v);$('#'+k).value=cfg[k];save('ivt.cfg',cfg);clearDone();sum();update()}
+function syncInputs(){KEYS.forEach(k=>{$('#'+k).value=cfg[k]});BK.forEach(k=>{$('#'+k).checked=cfg[k]})}
+function sum(){const s=build();$('#tot').textContent=fmtT(fin(s));
+ $('#cnt').textContent=pl(holds())+(cfg.sets>1?' · opakovania '+planTxt():'')+(hasMan(s)?' · bez páuz na klik':'');
+ ['#fSR','#fDR','#nDR'].forEach(q=>{$(q).hidden=cfg.sets<2});
+ $('#fR').classList.toggle('man',cfg.restTap);$('#fSR').classList.toggle('man',cfg.setTap)}
+function changed(){save('ivt.cfg',cfg);clearDone();sum();update()}
+function setK(k,v){cfg[k]=clamp(k,v);$('#'+k).value=cfg[k];changed()}
 
-const desc=p=>(p.sets>1?ser(p.sets)+(p.drop?' (−'+p.drop+'/sériu)':'')+' · ':'')+p.reps+' × '+p.hold+' s / '+p.rest+' s';
+const desc=p=>{const c=chgOf(p);return(p.sets>1?ser(p.sets)+(c?' ('+(c>0?'+':'−')+Math.abs(c)+'/sériu)':'')+' · ':'')+p.reps+' × '+p.hold+' s / '+(p.restTap?'klik':p.rest+' s')};
 function drawPre(){$('#pre').innerHTML=pre.length?pre.map((p,k)=>'<div class="ch"><button type="button" data-l="'+k+'"><b>'+esc(p.n)+'</b><small>'+esc(desc(p))+'</small></button><button type="button" class="x" data-x="'+k+'" aria-label="Zmazať '+esc(p.n)+'">×</button></div>').join(''):'<p class="note">Zatiaľ žiadne predvoľby.</p>'}
 
 go.addEventListener('click',toggle);
 rs.addEventListener('click',reset);
-sk.addEventListener('click',skip);
+sk.addEventListener('click',()=>{audio();next()});
+ring.addEventListener('click',()=>{if(run&&seq[i]&&seq[i].man){audio();next()}});
 fs.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||fs.disabled)return;const k=b.parentNode.querySelector('input').id;setK(k,cfg[k]+Number(b.dataset.d))});
-fs.addEventListener('change',e=>{if(e.target.matches('input'))setK(e.target.id,e.target.value)});
+fs.addEventListener('change',e=>{const t=e.target;if(!t.matches('input'))return;if(t.type==='checkbox'){cfg[t.id]=t.checked;changed()}else setK(t.id,t.value)});
 ['sound','voice','vib','loud'].forEach(k=>{const el=$('#'+k);el.checked=!!cfg[k];el.addEventListener('change',()=>{cfg[k]=el.checked;save('ivt.cfg',cfg);if(k==='loud')sess()})});
 $('#test').addEventListener('click',()=>{audio();beep(1320,.3);vib(200);say('Test. Opakovanie 1. Drž!')});
 $('#pre').addEventListener('click',e=>{
  const l=e.target.closest('[data-l]'),x=e.target.closest('[data-x]');
- if(l){if(i>=0&&i<seq.length)return;const p=pre[+l.dataset.l];KEYS.forEach(k=>{cfg[k]=clamp(k,p[k]??D[k])});save('ivt.cfg',cfg);clearDone();syncInputs();sum();update();$('#pname').value=p.n}
+ if(l){if(i>=0&&i<seq.length)return;const p=pre[+l.dataset.l];KEYS.forEach(k=>{cfg[k]=clamp(k,k==='chg'?chgOf(p):p[k]??D[k])});BK.forEach(k=>{cfg[k]=!!p[k]});syncInputs();changed();$('#pname').value=p.n}
  else if(x){const k=+x.dataset.x;lastDel={k,p:pre[k]};pre.splice(k,1);save('ivt.pre',pre);drawPre();$('#undo').hidden=false}
 });
 $('#undo').addEventListener('click',()=>{if(lastDel){pre.splice(Math.min(lastDel.k,pre.length),0,lastDel.p);lastDel=null;save('ivt.pre',pre);drawPre()}$('#undo').hidden=true});
-$('#sv').addEventListener('submit',e=>{e.preventDefault();const n=$('#pname').value.trim()||desc(cfg);const p={n};KEYS.forEach(k=>p[k]=cfg[k]);const j=pre.findIndex(q=>q.n===n);if(j>=0)pre[j]=p;else pre.push(p);save('ivt.pre',pre);drawPre();$('#pname').value=n});
+$('#sv').addEventListener('submit',e=>{e.preventDefault();const n=$('#pname').value.trim()||desc(cfg);const p={n};KEYS.forEach(k=>p[k]=cfg[k]);BK.forEach(k=>p[k]=cfg[k]);const j=pre.findIndex(q=>q.n===n);if(j>=0)pre[j]=p;else pre.push(p);save('ivt.pre',pre);drawPre();$('#pname').value=n});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('input,button,textarea')){e.preventDefault();toggle()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run){lock();tick()}});
 
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}else $('#lvoice').hidden=true;
 if(!('vibrate' in navigator))$('#lvib').hidden=true;
 if(!('audioSession' in navigator))$('#lloud').hidden=true;
-try{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(!sa&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('#inst').hidden=false}catch(e){}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let inFrame=true;try{inFrame=window.self!==window.top}catch(e){}
+if(!inFrame){
+ try{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(!sa&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('#inst').hidden=false}catch(e){}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 syncInputs();sum();drawPre();update();
 }
 </script>
